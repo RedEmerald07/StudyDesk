@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Notes</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,500;1,6..72,300&family=Inter:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:       #1a1a2e;
+    --ink-soft:  #5a5a7a;
+    --ink-faint: #9898b8;
+    --page:      #fafaf7;
+    --sidebar-bg:#1a1a2e;
+    --sidebar-hover: #2a2a4e;
+    --sidebar-active: #3d3d6e;
+    --accent:    #6c63ff;
+    --accent-dim:#3b3680;
+    --rule:      #e4e4ef;
+    --tag-bg:    #ededf8;
+    --yellow:    #fff9c4;
+    --green:     #e8f5e9;
+    --blue:      #e3f2fd;
+    --pink:      #fce4ec;
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--page);
+    color: var(--ink);
+    display: flex;
+    height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: var(--sidebar-bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  #sidebar-header {
+    padding: 20px 16px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .app-title {
+    font-family: 'Newsreader', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: #fff;
+    letter-spacing: -0.3px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .app-subtitle {
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  #new-page-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 12px 0;
+    padding: 9px 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #new-page-btn:hover { background: #7c75ff; }
+  #new-page-btn svg { flex-shrink: 0; }
+
+  #search-box {
+    margin: 10px 12px 0;
+    padding: 7px 10px 7px 30px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 7px;
+    color: #fff;
+    font-size: 12.5px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    width: calc(100% - 24px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.4)' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 9px center;
+    transition: border-color 0.15s;
+  }
+  #search-box::placeholder { color: rgba(255,255,255,0.3); }
+  #search-box:focus { border-color: rgba(108,99,255,0.6); }
+
+  #subjects-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.25);
+    padding: 16px 16px 6px;
+  }
+
+  #page-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 8px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.15) transparent;
+  }
+
+  .page-item {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    border-radius: 7px;
+    margin-bottom: 2px;
+    cursor: pointer;
+    transition: background 0.12s;
+    position: relative;
+    overflow: hidden;
+  }
+  .page-item:hover { background: var(--sidebar-hover); }
+  .page-item.active { background: var(--sidebar-active); }
+
+  .page-color-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-left: 10px;
+    flex-shrink: 0;
+  }
+
+  .page-name {
+    flex: 1;
+    font-size: 13px;
+    color: rgba(255,255,255,0.8);
+    padding: 9px 8px 9px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .page-item.active .page-name { color: #fff; font-weight: 500; }
+
+  .page-delete {
+    opacity: 0;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.4);
+    cursor: pointer;
+    padding: 6px 8px;
+    font-size: 14px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: opacity 0.12s, color 0.12s;
+  }
+  .page-item:hover .page-delete { opacity: 1; }
+  .page-delete:hover { color: #ff6b6b; }
+
+  #sidebar-footer {
+    padding: 10px 12px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    gap: 6px;
+  }
+
+  .footer-btn {
+    flex: 1;
+    padding: 7px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px;
+    color: rgba(255,255,255,0.6);
+    font-size: 11px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+    text-align: center;
+  }
+  .footer-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+  /* ── MAIN AREA ── */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--page);
+  }
+
+  /* ── TOOLBAR ── */
+  #toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--rule);
+    background: #fff;
+    flex-wrap: wrap;
+    min-height: 46px;
+  }
+
+  .toolbar-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--rule);
+    margin: 0 4px;
+  }
+
+  .tb-btn {
+    padding: 5px 8px;
+    background: none;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-family: 'Inter', sans-serif;
+    line-height: 1;
+    transition: background 0.1s, color 0.1s;
+    white-space: nowrap;
+  }
+  .tb-btn:hover { background: var(--tag-bg); color: var(--ink); }
+  .tb-btn.active { background: var(--accent); color: #fff; }
+
+  .tb-btn b { font-weight: 700; }
+  .tb-btn i { font-style: italic; }
+  .tb-btn u { text-decoration: underline; }
+
+  #highlight-pick {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .hl-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.1s, transform 0.1s;
+  }
+  .hl-dot:hover { transform: scale(1.2); border-color: var(--ink-faint); }
+
+  /* ── PAGE CONTENT ── */
+  #page-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 36px 48px 60px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
+  }
+
+  #page-title {
+    font-family: 'Newsreader', serif;
+    font-size: 36px;
+    font-weight: 300;
+    color: var(--ink);
+    border: none;
+    outline: none;
+    background: transparent;
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 0;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+  #page-title::placeholder { color: var(--ink-faint); }
+
+  #page-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  #page-date {
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+
+  #subject-tag {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 500;
+    background: var(--tag-bg);
+    color: var(--accent);
+    border: none;
+    outline: none;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+  }
+
+  #color-swatch-row {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .color-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.1s, transform 0.1s;
+  }
+  .color-swatch:hover, .color-swatch.selected { border-color: var(--ink); transform: scale(1.15); }
+
+  #editor {
+    min-height: 400px;
+    outline: none;
+    font-family: 'Newsreader', serif;
+    font-size: 18px;
+    font-weight: 300;
+    line-height: 1.75;
+    color: var(--ink);
+    caret-color: var(--accent);
+  }
+
+  #editor:empty::before {
+    content: 'Start typing your notes…';
+    color: var(--ink-faint);
+    pointer-events: none;
+  }
+
+  #editor h1 { font-family: 'Newsreader', serif; font-size: 26px; font-weight: 500; margin: 20px 0 8px; letter-spacing: -0.3px; }
+  #editor h2 { font-family: 'Newsreader', serif; font-size: 21px; font-weight: 500; margin: 16px 0 6px; letter-spacing: -0.2px; color: var(--ink); }
+  #editor h3 { font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; margin: 14px 0 4px; color: var(--accent); }
+  #editor p { margin: 0 0 6px; }
+  #editor ul, #editor ol { margin: 6px 0 6px 24px; }
+  #editor li { margin-bottom: 3px; }
+  #editor blockquote {
+    border-left: 3px solid var(--accent);
+    padding-left: 16px;
+    margin: 12px 0;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+  #editor hr { border: none; border-top: 1px solid var(--rule); margin: 20px 0; }
+  #editor mark { border-radius: 2px; padding: 1px 2px; }
+
+  /* ── EMPTY STATE ── */
+  #empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 12px;
+    color: var(--ink-faint);
+    text-align: center;
+    padding: 40px;
+  }
+  #empty-state svg { opacity: 0.3; }
+  #empty-state h2 { font-family: 'Newsreader', serif; font-size: 24px; font-weight: 300; color: var(--ink-soft); }
+  #empty-state p { font-size: 14px; max-width: 280px; line-height: 1.5; }
+  #empty-cta {
+    margin-top: 8px;
+    padding: 10px 22px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #empty-cta:hover { background: #7c75ff; }
+
+  /* ── MODAL ── */
+  #modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  #modal-overlay.show { display: flex; }
+
+  #modal {
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px;
+    width: 360px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  #modal h3 { font-family: 'Newsreader', serif; font-size: 22px; font-weight: 500; margin-bottom: 16px; }
+
+  #modal label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+  #modal input, #modal select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    margin-bottom: 14px;
+    transition: border-color 0.15s;
+  }
+  #modal input:focus, #modal select:focus { border-color: var(--accent); }
+
+  .modal-colors {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .modal-color {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: border-color 0.1s, transform 0.1s;
+  }
+  .modal-color:hover, .modal-color.sel { border-color: var(--ink); transform: scale(1.1); }
+
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-btns button {
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s;
+  }
+  #modal-cancel { background: var(--tag-bg); color: var(--ink-soft); }
+  #modal-cancel:hover { background: var(--rule); }
+  #modal-confirm { background: var(--accent); color: #fff; }
+  #modal-confirm:hover { background: #7c75ff; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 200;
+    transition: transform 0.25s ease;
+    pointer-events: none;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── WORD COUNT ── */
+  #status-bar {
+    padding: 5px 48px;
+    border-top: 1px solid var(--rule);
+    background: #fff;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 11.5px;
+    color: var(--ink-faint);
+  }
+
+  @media (max-width: 640px) {
+    #sidebar { width: 200px; min-width: 200px; }
+    #page-area { padding: 20px 20px 40px; }
+    #page-title { font-size: 26px; }
+    #editor { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div id="sidebar-header">
+    <div class="app-title">📓 My Notes</div>
+    <div class="app-subtitle">School notebook</div>
+  </div>
+
+  <button id="new-page-btn" onclick="openNewPageModal()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    New Page
+  </button>
+
+  <input id="search-box" type="text" placeholder="Search pages…" oninput="filterPages(this.value)">
+
+  <div id="subjects-label">Pages</div>
+  <div id="page-list"></div>
+
+  <div id="sidebar-footer">
+    <button class="footer-btn" onclick="saveToFile()">⬇ Export</button>
+    <button class="footer-btn" onclick="document.getElementById('import-input').click()">⬆ Import</button>
+    <input id="import-input" type="file" accept=".json" style="display:none" onchange="importFromFile(event)">
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- TOOLBAR -->
+  <div id="toolbar">
+    <button class="tb-btn" onclick="fmt('bold')" title="Bold"><b>B</b></button>
+    <button class="tb-btn" onclick="fmt('italic')" title="Italic"><i>I</i></button>
+    <button class="tb-btn" onclick="fmt('underline')" title="Underline"><u>U</u></button>
+    <button class="tb-btn" onclick="fmt('strikeThrough')" title="Strike">S̶</button>
+
+    <div class="toolbar-sep"></div>
+
+    <button class="tb-btn" onclick="fmtBlock('H1')" title="Heading 1">H1</button>
+    <button class="tb-btn" onclick="fmtBlock('H2')" title="Heading 2">H2</button>
+    <button class="tb-btn" onclick="fmtBlock('H3')" title="Section">H3</button>
+    <button class="tb-btn" onclick="fmtBlock('P')" title="Paragraph">¶</button>
+
+    <div class="toolbar-sep"></div>
+
+    <button class="tb-btn" onclick="fmt('insertUnorderedList')" title="Bullet list">• List</button>
+    <button class="tb-btn" onclick="fmt('insertOrderedList')" title="Numbered list">1. List</button>
+    <button class="tb-btn" onclick="insertBlockquote()" title="Blockquote">❝</button>
+    <button class="tb-btn" onclick="insertHR()" title="Divider">—</button>
+
+    <div class="toolbar-sep"></div>
+
+    <div id="highlight-pick">
+      <span style="font-size:11px;color:var(--ink-faint);margin-right:2px;">HL</span>
+      <div class="hl-dot" style="background:#fff9c4" onclick="highlight('#fff9c4')" title="Yellow"></div>
+      <div class="hl-dot" style="background:#e8f5e9" onclick="highlight('#e8f5e9')" title="Green"></div>
+      <div class="hl-dot" style="background:#e3f2fd" onclick="highlight('#e3f2fd')" title="Blue"></div>
+      <div class="hl-dot" style="background:#fce4ec" onclick="highlight('#fce4ec')" title="Pink"></div>
+      <div class="hl-dot" style="background:#ede7f6" onclick="highlight('#ede7f6')" title="Purple"></div>
+      <div class="hl-dot" style="background:transparent;border:1.5px solid #ccc" onclick="removeHighlight()" title="Remove highlight">✕</div>
+    </div>
+
+    <div class="toolbar-sep"></div>
+
+    <button class="tb-btn" onclick="saveNow()" title="Save" style="color:var(--accent);font-weight:600;">Save</button>
+  </div>
+
+  <!-- PAGE CONTENT -->
+  <div id="page-area">
+    <div id="editor-wrapper" style="display:none; max-width: 760px; margin: 0 auto;">
+      <input id="page-title" type="text" placeholder="Page title…" oninput="autoSave()">
+      <div id="page-meta">
+        <span id="page-date"></span>
+        <input id="subject-tag" type="text" placeholder="Subject" oninput="autoSave()" maxlength="30">
+        <div id="color-swatch-row">
+          <div class="color-swatch" style="background:#6c63ff" data-color="#6c63ff" onclick="setPageColor(this)" title="Purple"></div>
+          <div class="color-swatch" style="background:#ff6b6b" data-color="#ff6b6b" onclick="setPageColor(this)" title="Red"></div>
+          <div class="color-swatch" style="background:#26c17b" data-color="#26c17b" onclick="setPageColor(this)" title="Green"></div>
+          <div class="color-swatch" style="background:#ffc107" data-color="#ffc107" onclick="setPageColor(this)" title="Yellow"></div>
+          <div class="color-swatch" style="background:#42a5f5" data-color="#42a5f5" onclick="setPageColor(this)" title="Blue"></div>
+          <div class="color-swatch" style="background:#ec407a" data-color="#ec407a" onclick="setPageColor(this)" title="Pink"></div>
+        </div>
+      </div>
+      <div id="editor" contenteditable="true" oninput="autoSave()" onkeydown="handleEditorKey(event)"></div>
+    </div>
+
+    <div id="empty-state">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      <h2>No page selected</h2>
+      <p>Create a new page to start taking notes, or select one from the sidebar.</p>
+      <button id="empty-cta" onclick="openNewPageModal()">+ New Page</button>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div id="status-bar">
+    <span id="word-count">0 words</span>
+    <span id="save-status">All changes saved</span>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay">
+  <div id="modal">
+    <h3>New Page</h3>
+    <label>Page Title</label>
+    <input id="modal-title" type="text" placeholder="e.g. Chapter 5 Notes" onkeydown="if(event.key==='Enter')createPage()">
+    <label>Subject</label>
+    <input id="modal-subject" type="text" placeholder="e.g. Biology, History…" onkeydown="if(event.key==='Enter')createPage()">
+    <label>Color</label>
+    <div class="modal-colors">
+      <div class="modal-color sel" style="background:#6c63ff" data-color="#6c63ff" onclick="selectModalColor(this)"></div>
+      <div class="modal-color" style="background:#ff6b6b" data-color="#ff6b6b" onclick="selectModalColor(this)"></div>
+      <div class="modal-color" style="background:#26c17b" data-color="#26c17b" onclick="selectModalColor(this)"></div>
+      <div class="modal-color" style="background:#ffc107" data-color="#ffc107" onclick="selectModalColor(this)"></div>
+      <div class="modal-color" style="background:#42a5f5" data-color="#42a5f5" onclick="selectModalColor(this)"></div>
+      <div class="modal-color" style="background:#ec407a" data-color="#ec407a" onclick="selectModalColor(this)"></div>
+    </div>
+    <div class="modal-btns">
+      <button id="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button id="modal-confirm" onclick="createPage()">Create Page</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ── STATE ──
+let pages = [];
+let currentPageId = null;
+let autoSaveTimer = null;
+let selectedModalColor = '#6c63ff';
+
+// ── INIT ──
+function init() {
+  const saved = localStorage.getItem('school-notes-v1');
+  if (saved) {
+    try { pages = JSON.parse(saved); } catch(e) { pages = []; }
+  }
+  renderSidebar();
+  if (pages.length > 0) openPage(pages[0].id);
+}
+
+// ── RENDER SIDEBAR ──
+function renderSidebar(filter = '') {
+  const list = document.getElementById('page-list');
+  list.innerHTML = '';
+  const filtered = filter
+    ? pages.filter(p => p.title.toLowerCase().includes(filter.toLowerCase()) || p.subject.toLowerCase().includes(filter.toLowerCase()))
+    : pages;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div style="padding:12px 14px;font-size:12px;color:rgba(255,255,255,0.25);">${filter ? 'No results' : 'No pages yet'}</div>`;
+    return;
+  }
+
+  filtered.forEach(page => {
+    const item = document.createElement('div');
+    item.className = 'page-item' + (page.id === currentPageId ? ' active' : '');
+    item.dataset.id = page.id;
+    item.onclick = () => openPage(page.id);
+    item.innerHTML = `
+      <div class="page-color-dot" style="background:${page.color || '#6c63ff'}"></div>
+      <div class="page-name" title="${escHtml(page.title || 'Untitled')}">
+        ${escHtml(page.title || 'Untitled')}
+        ${page.subject ? `<br><span style="font-size:10px;opacity:0.45">${escHtml(page.subject)}</span>` : ''}
+      </div>
+      <button class="page-delete" onclick="deletePage(event,'${page.id}')" title="Delete">✕</button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function filterPages(val) { renderSidebar(val); }
+
+// ── OPEN PAGE ──
+function openPage(id) {
+  const page = pages.find(p => p.id === id);
+  if (!page) return;
+  currentPageId = id;
+
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('editor-wrapper').style.display = 'block';
+
+  document.getElementById('page-title').value = page.title || '';
+  document.getElementById('subject-tag').value = page.subject || '';
+  document.getElementById('editor').innerHTML = page.content || '';
+  document.getElementById('page-date').textContent = formatDate(page.createdAt);
+
+  // color swatches
+  document.querySelectorAll('.color-swatch').forEach(s => {
+    s.classList.toggle('selected', s.dataset.color === (page.color || '#6c63ff'));
+  });
+
+  updateWordCount();
+  renderSidebar(document.getElementById('search-box').value);
+}
+
+// ── CREATE PAGE ──
+function openNewPageModal() {
+  document.getElementById('modal-title').value = '';
+  document.getElementById('modal-subject').value = '';
+  document.getElementById('modal-overlay').classList.add('show');
+  setTimeout(() => document.getElementById('modal-title').focus(), 50);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+
+function createPage() {
+  const title = document.getElementById('modal-title').value.trim() || 'Untitled';
+  const subject = document.getElementById('modal-subject').value.trim();
+  const page = {
+    id: 'p' + Date.now(),
+    title,
+    subject,
+    color: selectedModalColor,
+    content: '',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  pages.unshift(page);
+  persist();
+  closeModal();
+  openPage(page.id);
+  showToast('Page created');
+}
+
+function selectModalColor(el) {
+  document.querySelectorAll('.modal-color').forEach(e => e.classList.remove('sel'));
+  el.classList.add('sel');
+  selectedModalColor = el.dataset.color;
+}
+
+// ── DELETE PAGE ──
+function deletePage(e, id) {
+  e.stopPropagation();
+  if (!confirm('Delete this page? This cannot be undone.')) return;
+  pages = pages.filter(p => p.id !== id);
+  persist();
+  if (currentPageId === id) {
+    currentPageId = null;
+    document.getElementById('editor-wrapper').style.display = 'none';
+    document.getElementById('empty-state').style.display = 'flex';
+  }
+  renderSidebar(document.getElementById('search-box').value);
+  showToast('Page deleted');
+}
+
+// ── AUTO SAVE ──
+function autoSave() {
+  const page = pages.find(p => p.id === currentPageId);
+  if (!page) return;
+  page.title = document.getElementById('page-title').value;
+  page.subject = document.getElementById('subject-tag').value;
+  page.content = document.getElementById('editor').innerHTML;
+  page.updatedAt = new Date().toISOString();
+
+  document.getElementById('save-status').textContent = 'Saving…';
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => {
+    persist();
+    document.getElementById('save-status').textContent = 'All changes saved';
+    renderSidebar(document.getElementById('search-box').value);
+  }, 600);
+
+  updateWordCount();
+}
+
+function saveNow() {
+  autoSave();
+  clearTimeout(autoSaveTimer);
+  persist();
+  document.getElementById('save-status').textContent = 'All changes saved';
+  showToast('Saved ✓');
+}
+
+function persist() {
+  localStorage.setItem('school-notes-v1', JSON.stringify(pages));
+}
+
+// ── PAGE COLOR ──
+function setPageColor(el) {
+  const page = pages.find(p => p.id === currentPageId);
+  if (!page) return;
+  page.color = el.dataset.color;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  autoSave();
+}
+
+// ── FORMATTING ──
+function fmt(cmd) {
+  document.getElementById('editor').focus();
+  document.execCommand(cmd, false, null);
+}
+
+function fmtBlock(tag) {
+  document.getElementById('editor').focus();
+  document.execCommand('formatBlock', false, tag);
+}
+
+function highlight(color) {
+  document.getElementById('editor').focus();
+  document.execCommand('hiliteColor', false, color);
+}
+
+function removeHighlight() {
+  document.getElementById('editor').focus();
+  document.execCommand('hiliteColor', false, 'transparent');
+}
+
+function insertBlockquote() {
+  document.getElementById('editor').focus();
+  document.execCommand('formatBlock', false, 'BLOCKQUOTE');
+}
+
+function insertHR() {
+  document.getElementById('editor').focus();
+  document.execCommand('insertHTML', false, '<hr>');
+}
+
+function handleEditorKey(e) {
+  // Tab inserts spaces
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    document.execCommand('insertText', false, '    ');
+  }
+}
+
+// ── WORD COUNT ──
+function updateWordCount() {
+  const text = document.getElementById('editor').innerText || '';
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  document.getElementById('word-count').textContent = words + ' word' + (words !== 1 ? 's' : '');
+}
+
+// ── EXPORT / IMPORT ──
+function saveToFile() {
+  const blob = new Blob([JSON.stringify(pages, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'my-notes-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  showToast('Notes exported ✓');
+}
+
+function importFromFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!Array.isArray(imported)) throw new Error('Invalid format');
+      pages = imported;
+      persist();
+      renderSidebar();
+      if (pages.length > 0) openPage(pages[0].id);
+      showToast('Notes imported ✓');
+    } catch(err) {
+      alert('Could not import: invalid file format.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ── UTILS ──
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── KEYBOARD SHORTCUT ──
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveNow(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'n') { e.preventDefault(); openNewPageModal(); }
+});
+
+// Close modal on overlay click
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+init();
+</script>
+</body>
+</html>
